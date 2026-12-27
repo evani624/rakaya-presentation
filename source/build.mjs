@@ -1,0 +1,4 @@
+import {build} from 'esbuild';import fs from 'fs';
+const r=await build({entryPoints:['src/deck4.js'],bundle:true,minify:true,write:false,format:'iife',charset:'utf8',loader:{'.svg':'text','.jpg':'dataurl','.png':'dataurl','.woff2':'dataurl'}});
+const js=r.outputFiles[0].text.replace(/<\/script/g,'<\\/script');
+fs.writeFileSync(process.argv[2]||'../rakaya-deck.html',`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>عرض ركايا</title></head><body><script>addEventListener('error',function(){if(document.getElementById('st'))return;document.body.innerHTML='<div style="position:fixed;inset:0;background:#00373D;color:#fff;display:grid;place-items:center;text-align:center;font:600 30px/1.9 system-ui"><p>محرك الرسم ثلاثي الأبعاد متوقف في هذا المتصفح.<br>أعد تشغيل كروم ثم افتح الملف مرة ثانية.</p></div>'})</script><script>${js}</script></body></html>`);

@@ -1,0 +1,21 @@
+// Masir plan: the flat 2D plan lies down and its rooms rise until they meet the real 3D screen exactly.
+// Camera and heights were fitted to that screen (27-map-3d-floor); numbers are in its 1440x900 space.
+import {E,io3,lerp,clamp} from './util.js';
+const P3=[.82047,-.59801,-.00005,.02829,.43934,.60436,-.08991,-.02259,-.18455,-.25374,-.0435,1],z0=1.15,P2=[400*z0/500,0,0,0,0,400*z0/500,0,.042,0,0,0,1];
+const box=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];
+const RM=[['قاعة المعرض',box(194,259,378,422),1,'#92aae4','#2456c8','#385ab6','#3350a3'],['المسرح الرئيسي',box(411,259,669,407),1.289,'#7fa9a6','#0b5a55','#2f5f5a','#29534f'],['ورش العمل',box(703,259,887,422),.994,'#b49de5','#6d35cc','#683cb6','#5c35a0'],['المصلى',box(194,533,341,622),.711,'#95b6b3','#0b5a55','#2f5f5a','#29534f'],['دورات المياه',box(194,644,341,696),.565,'#7fc4e6','#0a78ae','#2d83b4','#27719b'],['ركن الريادة',box(386,548,496,666),.567,'#d99ab8','#a51d5b','#a23160','#8b2b54'],['المتجر',box(596,670,662,708),.417,'#e2cc78','#a87a12','#b18e2a','#977a24'],['منطقة المطاعم',[[688,533],[887,533],[887,696],[748,696],[688,644]],.554,'#e7af85','#c5501f','#bb602c','#9c5127'],['المقهى',Array.from({length:40},(_,i)=>[622+33.5*Math.cos(i*Math.PI/20),600+33.5*Math.sin(i*Math.PI/20)]),.52,'#b99c86','#7b3f1d','#74402a','#633724']];
+const PT=[['الإسعاف',216,481,'#d93a3a'],['الدرج',393,481,'#0b5a55'],['المصعد',688,481,'#0b5a55'],['المخرج',865,481,'#1fa055'],['البوابة',540,704,'#1fa055']];
+const LN=[[[216,481],[865,481]],[[286,422],[286,481]],[[540,407],[540,704]],[[795,422],[795,481]],[[267,481],[267,533]],[[393,481],[363,511],[363,670],[341,670]],[[496,607],[540,607]],[[622,481],[622,567]],[[788,481],[788,533]],[[540,689],[596,689]]];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p,o=1)=>{a=hex(a);b=hex(b);return`rgba(${a.map((x,i)=>Math.round(lerp(x,b[i],p)))},${o})`;};
+export function drawPlan(cv,W,H,top,cam,rise){ // window size in stage px, picture offset, cam 0..1, rise(i) 0..1
+  const S=2,c=cv.getContext('2d'),k=W/1440;if(cv.width!==W*S){cv.width=W*S;cv.height=H*S;}
+  const M=P2.map((a,i)=>lerp(a,P3[i],cam)),pr=(x,y,z)=>{x=(x-540)/400;y=(y-480)/400;const w=M[8]*x+M[9]*y+M[10]*z+M[11];return[(M[0]*x+M[1]*y+M[2]*z+M[3])/w*500+720,(M[4]*x+M[5]*y+M[6]*z+M[7])/w*500+450];};
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#f3f5f4';c.fillRect(0,0,cv.width,cv.height);c.setTransform(S*k,0,0,S*k,0,S*top);c.lineJoin=c.lineCap='round';
+  const poly=(q,f,s,w=2)=>{c.beginPath();q.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();if(f){c.fillStyle=f;c.fill();}if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke();}};
+  const G=box(172,229,909,733);if(cam>0)poly(G.map(p=>pr(...p,-cam)),`rgba(150,164,162,${.8*cam})`);poly(G.map(p=>pr(...p,0)),mix('#dae2e1','#b4babb',cam,lerp(1,.62,cam)),`rgba(0,55,61,${1-cam})`);
+  c.lineWidth=lerp(1.6,6,cam);c.strokeStyle=mix('#c5cedb','#a0a5ae',cam);c.setLineDash(cam<.5?[8,5]:[]);LN.forEach(l=>{c.beginPath();l.forEach((p,i)=>{const q=pr(...p,0);i?c.lineTo(...q):c.moveTo(...q);});c.stroke();});c.setLineDash([]);
+  PT.forEach(([n,x,y,f],i)=>{const r=rise(i+4),a=pr(x,y,0),b=pr(x,y,.42*r);if(r>0){c.strokeStyle=f;c.lineWidth=7;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();}c.fillStyle=f;c.beginPath();c.arc(...b,lerp(9,6,r),0,7);c.fill();});
+  RM.map((r,i)=>({r,i,d:pr(...r[1].reduce((s,p)=>[s[0]+p[0]/r[1].length,s[1]+p[1]/r[1].length],[0,0]),0)[1]})).sort((a,b)=>a.d-b.d).forEach(({r:[,q,h,f2,s2,f3,sd],i})=>{const p=rise(i),lo=q.map(v=>pr(...v,0)),hi=q.map(v=>pr(...v,h*p));
+    if(p>0)lo.forEach((a,j)=>{const m=(j+1)%lo.length,b=lo[m];if(b[0]<a[0])poly([a,b,hi[m],hi[j]],mix(s2,sd,p,.95),mix(s2,sd,p,.95),.6);});poly(hi,mix(f2,f3,p,lerp(1,.96,p)),p<1?mix(s2,f3,p):0);});
+  c.font='500 13.5px T';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';const lab=(n,x,y)=>{const w=c.measureText(n).width+15;c.fillStyle='#fff';c.shadowColor='rgba(0,30,34,.18)';c.shadowBlur=8*S;c.shadowOffsetY=2*S;c.beginPath();c.roundRect(x-w/2,y-10.5,w,21,9);c.fill();c.shadowColor='transparent';c.fillStyle='#10292c';c.fillText(n,x,y+.5);};
+  RM.forEach(([n,q,h],i)=>{const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;lab(n,...pr(x,y,h*rise(i)));});PT.forEach(([n,x,y],i)=>{const q=pr(x,y,.42*rise(i+4));lab(n,q[0],q[1]-lerp(29,20,cam));});}
