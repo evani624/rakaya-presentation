@@ -1,0 +1,17 @@
+// How we got here: a pointer travels to the real button on the current page and presses it, then the next page opens.
+import {E,$,lerp} from './util.js';
+export const TAPCSS=`.hw{display:flex;align-items:flex-start;gap:14px;margin-top:30px;font-size:32px;line-height:1.4;font-weight:700;color:var(--k);white-space:pre-line}.hw svg{flex:none;width:38px;height:38px;margin-top:4px}
+.tpr{position:absolute;border-radius:14px;box-shadow:0 0 0 4px #31B6C5,0 0 0 10px rgba(49,182,197,.3),0 0 0 3000px rgba(0,26,30,.16)}.ptr,.rip{position:absolute;left:0;top:0}.rip{width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:6px solid #31B6C5}.ptr svg{display:block;width:58px;height:58px;filter:drop-shadow(0 8px 12px rgba(0,20,24,.45))}.fng{width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(49,182,197,.55);border:4px solid #fff;box-shadow:0 8px 18px rgba(0,20,24,.45)}`;
+const ARROW='M5 2.500V20L9.700 15.700L12.700 22.200L15.900 20.700L12.900 14.400L19.200 14Z';
+const IC={tap:`<path d="${ARROW}"/>`,down:'<path d="M12 4V20M5 13L12 20L19 13"/>',auto:'<path d="M12 3A9 9 0 1 1 11.990 3M12 8V12.500L15 14.500"/>'};
+export const how=l=>`<div class="hw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${IC[l.down?'down':l.auto||!l.go?'auto':'tap']}</svg><span>${l.by}</span></div>`;
+// go = [rect, 'page', rect, ...]: press, land on that page, press again; the last press opens the slide's own page
+export const steps=go=>{const S=[];(go||[]).forEach(g=>{if(typeof g!=='string')S.push({r:g});else if(S.length&&!S.at(-1).to)S.at(-1).to=g;else S.push({to:g});});const d=S.length>2?1:1.25;let at=0;S.forEach(s=>{s.at=at;s.d=s.r?d:.6;at+=s.d;});S.lead=at;return S;};
+export const opened=(s,t0,t)=>E(t,t0+s.at+s.d*(s.r?.8:.1),t0+s.at+s.d*(s.r?.8:.1)+.24,x=>x);
+export function tapper(box,S,t0,kx,ky,from,touch){
+  const P=$(touch?'<div class="ptr"><div class="fng"></div></div>':`<div class="ptr"><svg viewBox="0 0 24 24" fill="#fff" stroke="#00373D" stroke-width="1.500" stroke-linejoin="round" style="margin:-6px 0 0 -12px"><path d="${ARROW}"/></svg></div>`),R=$('<div class="rip"></div>'),L=S.filter(s=>s.r),end=t0+S.lead,T=L.map(s=>{const[x,y,w,h]=s.r,e=$(`<div class="tpr" style="left:${x*kx-4}px;top:${y*ky-4}px;width:${w*kx+8}px;height:${h*ky+8}px"></div>`);box.append(e);return e;});box.append(R,P);
+  const C=L.map(s=>[(s.r[0]+s.r[2]/2)*kx,(s.r[1]+s.r[3]*.55)*ky]),F=[from[0]*kx,from[1]*ky],ease=x=>x*x*x*(x*(6*x-15)+10);
+  return t=>{const on=t>t0&&t<end+.4;P.style.visibility=on?'inherit':'hidden';R.style.visibility='hidden';T.forEach((e,i)=>{const s=L[i],a=t0+s.at,o=E(t,a+s.d*.2,a+s.d*.45,ease)*(1-E(t,a+s.d*.86,a+s.d*1.02,ease));e.style.opacity=o;e.style.visibility=o>0?'inherit':'hidden';});if(!on)return;
+    let p=F,z=1;L.forEach((s,i)=>{const a=t0+s.at,k=E(t,a,a+s.d*.55,ease),b=a+s.d*.68;p=[lerp(p[0],C[i][0],k),lerp(p[1],C[i][1],k)];z-=.22*(E(t,b-.09,b,ease)-E(t,b,b+.14,ease));const q=E(t,b,b+.42,x=>1-(1-x)**3);if(q>0&&q<1){R.style.visibility='inherit';R.style.opacity=1-q;R.style.transform=`translate3d(${C[i][0]}px,${C[i][1]}px,0) scale(${lerp(.25,1.15,q)})`;}});
+    P.style.opacity=E(t,t0,t0+.18,ease)*(1-E(t,end+.1,end+.4,ease));P.style.transform=`translate3d(${p[0]}px,${p[1]}px,0) scale(${z})`;};}
+export const lastPoint=l=>{const r=(l?.go||[]).filter(g=>typeof g!=='string').at(-1);return r&&[r[0]+r[2]/2,r[1]+r[3]*.55];};
